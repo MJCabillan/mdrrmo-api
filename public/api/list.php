@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 header('Content-Type: application/json; charset=utf-8');
-$o='https://mdrrmo-constituents-btl5.hatchable.site';if(($_SERVER['HTTP_ORIGIN']??'')===$o){header('Access-Control-Allow-Origin: '.$o);header('Vary: Origin');}
+$allowedOrigins=['https://mdrrmo-constituents-btl5.hatchable.site','https://mdrrmo-command-o95w.hatchable.site'];$requestOrigin=$_SERVER['HTTP_ORIGIN']??'';if(in_array($requestOrigin,$allowedOrigins,true)){header('Access-Control-Allow-Origin: '.$requestOrigin);header('Vary: Origin');}
 header('Access-Control-Allow-Methods: GET, OPTIONS');header('Access-Control-Allow-Headers: Content-Type, Authorization');header('Cache-Control: no-store');
 function listReply(int $s,array $d):never{http_response_code($s);echo json_encode($d,JSON_UNESCAPED_SLASHES|JSON_INVALID_UTF8_SUBSTITUTE);exit;}
 if($_SERVER['REQUEST_METHOD']==='OPTIONS'){http_response_code(204);exit;}if($_SERVER['REQUEST_METHOD']!=='GET'){header('Allow: GET, OPTIONS');listReply(405,['success'=>false,'message'=>'Use GET.']);}
