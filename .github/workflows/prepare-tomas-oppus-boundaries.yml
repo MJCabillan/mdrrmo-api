@@ -1,0 +1,54 @@
+name: Prepare Tomas Oppus high-resolution barangay GeoJSON
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/prepare-tomas-oppus-boundaries.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract-boundaries:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Download and extract only Tomas Oppus high-resolution boundaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/geojson-hires.zip"
+          curl --fail --location --retry 3 --output "$archive" "https://github.com/faeldon/philippines-json-maps/releases/download/v1.1.1/geojson-hires.zip"
+          mkdir -p public/gis
+          unzip -p "$archive" "geojson/municities/hires/bgysubmuns-municity-806418000.0.1.json" > public/gis/tomas_oppus_brgys_hires.geojson
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path("public/gis/tomas_oppus_brgys_hires.geojson")
+          data = json.loads(p.read_text(encoding="utf-8"))
+          assert data.get("type") == "FeatureCollection", "Not a GeoJSON FeatureCollection"
+          features = data.get("features", [])
+          assert len(features) == 29, f"Expected 29 barangays, got {len(features)}"
+          names = {str(f.get("properties", {}).get("adm4_en", "")).strip() for f in features}
+          assert len(names) == 29 and "" not in names, "Barangay names are missing or duplicated"
+          assert all(str(f.get("properties", {}).get("adm3_psgc", "")) == "806418000" for f in features), "Unexpected municipality code"
+          print(f"Validated {len(features)} Tomas Oppus barangays; file size {p.stat().st_size} bytes")
+          PY
+
+      - name: Commit extracted GeoJSON
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/gis/tomas_oppus_brgys_hires.geojson
+          if git diff --cached --quiet; then
+            echo "High-resolution GeoJSON is already up to date."
+          else
+            git commit -m "Add Tomas Oppus high-resolution barangay GeoJSON"
+            git push
+          fi
